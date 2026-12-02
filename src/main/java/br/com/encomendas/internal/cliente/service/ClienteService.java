@@ -6,10 +6,9 @@ import br.com.encomendas.internal.cliente.dto.ClienteResponseDTO;
 import br.com.encomendas.internal.cliente.entity.Cliente;
 import br.com.encomendas.internal.cliente.mapper.ClienteMapper;
 import br.com.encomendas.internal.cliente.repository.ClienteRepository;
-import org.springframework.http.HttpStatus;
+import br.com.encomendas.shared.exception.RecursoNaoEncontradoException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -32,7 +31,7 @@ public class ClienteService {
 
     @Transactional(readOnly = true)
     public ClienteResponseDTO buscarPorId(Long id) {
-        return clienteMapper.toResponse(buscarEntidade(id));
+        return clienteMapper.toResponse(buscarEntidadePorId(id));
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +43,7 @@ public class ClienteService {
 
     @Transactional
     public ClienteResponseDTO atualizarContato(Long id, ClienteContatoRequestDTO dto) {
-        Cliente cliente = buscarEntidade(id);
+        Cliente cliente = buscarEntidadePorId(id);
 
         // PATCH parcial: campo não enviado mantém o valor atual
         String telefone = dto.telefone() != null ? dto.telefone() : cliente.getTelefone();
@@ -54,9 +53,10 @@ public class ClienteService {
         return clienteMapper.toResponse(cliente);
     }
 
-    private Cliente buscarEntidade(Long id) {
+    /** Usado por outros módulos (ex.: encomenda) para obter o cliente. */
+    @Transactional(readOnly = true)
+    public Cliente buscarEntidadePorId(Long id) {
         return clienteRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Cliente não encontrado: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", id));
     }
 }
